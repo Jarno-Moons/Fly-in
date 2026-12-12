@@ -16,6 +16,7 @@ class Zone:
         self.current_drone_occupancy: int = 0
         self.connections: dict[str, Connection] = {}
         self.hub_type = hub_type
+        self.reserved_capacity: int = 0
 
     def has_capacity(self) -> bool:
         """
@@ -27,7 +28,10 @@ class Zone:
             return False
         if self.hub_type in ("start_hub", "end_hub"):
             return True
-        return self.current_drone_occupancy < self.drone_max_occupancy
+        return (
+            self.current_drone_occupancy + self.reserved_capacity
+            < self.drone_max_occupancy
+        )
 
 
 class Connection:
