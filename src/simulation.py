@@ -50,11 +50,7 @@ class Simulation:
     def run(self) -> None:
         self.initialize_drones()
         while not self.all_drones_arrived():
-            self.turn += 1
-            if not self.process_turn():
-                raise RuntimeError(
-                    "ERROR: Deadlock detected. No drones can move."
-                )
+            self.step()
 
     def process_turn(self) -> bool:
         ordered_drones: list[Drone] = sorted(
@@ -151,3 +147,20 @@ class Simulation:
         if next_zone is not self.graph.end_hub:
             return False
         return next_zone.zone_type not in ("blocked", "restricted")
+
+    def step(self) -> None:
+        if self.all_drones_arrived():
+            return
+        self.turn += 1
+        if not self.process_turn():
+            raise RuntimeError("ERROR: Deadlock detected. No drones can move")
+
+    def reset(self) -> None:
+        self.turn = 0
+        self.drones.clear()
+        for zone in self.graph.zones.values():
+            zone.current_drone_occupancy = 0
+            zone.reserved_capacity = 0
+            for connection in zone.connections.values():
+                connection.current_drones = 0
+        self.initialize_drones()
