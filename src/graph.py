@@ -9,9 +9,14 @@ class Graph:
 
     def add_zone(self, zone: Zone) -> None:
         """
-        Add a zone to the graph.
+        Add a zone to the graph and register its hub role.
 
-        Raise a ValueError if a zone with the same name already exists.
+        Args:
+            zone: Zone object to add to the graph.
+
+        Raises:
+            ValueError: If the zone name already exists or a start
+                or end hub has already been defined for that role.
         """
         if zone.zone_name in self.zones:
             raise ValueError(
@@ -36,11 +41,18 @@ class Graph:
         self, zone_a_name: str, zone_b_name: str, max_link_capacity: int = 1
     ) -> None:
         """
-        Add a connection between two zones in the graph.
+        Add a bidirectional connection between two existing zones.
 
-        Raise a ValueError if either zone does not exist,
-        if the connection already exists,
-        or if max_link_capacity is less than 1.
+        Store the same connection object in both endpoint zones.
+
+        Args:
+            zone_a_name: Name of the first endpoint.
+            zone_b_name: Name of the second endpoint.
+            max_link_capacity: Maximum simultaneous connection usage.
+
+        Raises:
+            ValueError: If either zone does not exist, the connection
+            already exists, or the capacity is less than one.
         """
         if zone_a_name not in self.zones or zone_b_name not in self.zones:
             raise ValueError("Both zones must exist in the graph.")

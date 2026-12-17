@@ -14,12 +14,12 @@ install:
 run:
 	@printf "$(YELLOW)Running $(NAME)...$(RESET)\n"
 	@printf "uv run python -m src\n\n"
-	@uv run python -m src $(ARGS)
+	@uv run python main.py $(ARGS)
 
 debug:
 	@printf "$(YELLOW)Running $(NAME) in debug mode...$(RESET)\n"
 	@printf "uv run python -m pdb -m src\n\n"
-	@uv run python -m pdb -m src
+	@uv run python -m pdb main.py
 
 clean:
 	@printf "$(RED)Cleaning Python cache files...$(RESET)\n"
