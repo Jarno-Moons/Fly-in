@@ -6,6 +6,20 @@ from src.simulation import Simulation, SimulationConfig
 
 
 def main() -> None:
+    """
+    Run the Fly-in application in terminal or graphical mode.
+
+    Validate command-line arguments, parse the input map and
+        initialize the simulation. Run the simulation in the
+            selected display mode.
+
+    Report input and simulation errors to standard error
+        and terminate with a nonzero exit status.
+
+    Raises:
+        SystemExit: If command-line arguments are invalid
+            or an application error occurs.
+    """
     if len(sys.argv) not in (2, 3):
         print("Usage: python3 main.py <map_file> [--gui]", file=sys.stderr)
         sys.exit(1)

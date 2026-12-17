@@ -4,16 +4,33 @@ from src.models import Zone
 
 
 class Parser:
+    """Parse map files into a graph and simulation configuration."""
+
     def __init__(self, graph: Graph, config: SimulationConfig) -> None:
         """
-        Initialize the Parser with a Graph instance.
+        Initialize the parser with existing simulation objects.
+
+        Args:
+            graph: Graph to populate with zones and connections.
+            config: Configuration in which to store the drone count.
         """
         self.graph = graph
         self.config = config
 
     def parse(self, file_path: str) -> None:
         """
-        Parse the input file and populate the graph with zones and connections.
+        Read a map file and populate the graph and configuration.
+
+        Process each instruction, validate its format and dispatch
+            it to the appropriate parsing method.
+
+        Args:
+            file_path: Path to the input map file.
+
+        Raises:
+            OSError: If the input file cannot be opened or read.
+            ValueError: If the map contains invalid instructions,
+                invalid data or missing mandatory definitions.
         """
         with open(file_path, "r") as file:
             lines = file.readlines()
@@ -56,7 +73,15 @@ class Parser:
 
     def parse_nb_drones(self, data: str, line_number: int) -> None:
         """
-        Parse the number of drones from the data string.
+        Validate and store the number of drones.
+
+        Args:
+            data: String containing the requested drone count.
+                line_number: Line number used in error messages.
+
+        Raises:
+            ValueError: If the drone count is already set,
+                is not an integer, or is not positive.
         """
         if self.config.nb_drones != 0:
             raise ValueError(
@@ -80,7 +105,16 @@ class Parser:
         self, instruction: str, data: str, line_number: int
     ) -> None:
         """
-        Parse a zone definition and add it to the graph.
+        Parse, validate and register a zone definition.
+
+        Args:
+            instruction: Hub role defined by the map instruction.
+            data: Zone name, coordinates and optional metadata.
+            line_number: Line number used in error messages.
+
+        Raises:
+            ValueError: If the zone definition, coordinates or
+                metadata are invalid, or the graph rejects the zone.
         """
         data_parts = data.split()
         if len(data_parts) < 3:
@@ -143,7 +177,15 @@ class Parser:
 
     def parse_connection(self, data: str, line_number: int) -> None:
         """
-        Parse the connection between two zones.
+        Parse, validate and register a connection definition.
+
+        Args:
+            data: Endpoint names and optional connection metadata.
+            line_number: Line number used in error messages.
+
+        Raises:
+            ValueError: If the connection format, metadata or
+                capacity is invalid, or the graph rejects the connection.
         """
         data_parts = data.split()
         if len(data_parts) < 1:
@@ -185,7 +227,18 @@ class Parser:
         self, metadata: list[str], line_number: int
     ) -> dict[str, str]:
         """
-        Parse metadata into a dictionary of keys and values.
+        Convert optional metadata into a dictionary of keys and values.
+
+        Args:
+            metadata: List of metadata tokens enclosed in brackets.
+            line_number: Line number used in error messages.
+
+        Returns:
+            Dictionary containing the parsed metadata.
+
+        Raises:
+            ValueError: If brackets are missing, entries are malformed,
+                or duplicate keys are present.
         """
         result: dict[str, str] = {}
         if len(metadata) == 0:
@@ -219,7 +272,19 @@ class Parser:
         self, value: str, field_name: str, line_number: int
     ) -> int:
         """
-        Parse given str into valid integer.
+        Convert a string into a strictly positive integer.
+
+        Args:
+            value: String to convert into an integer.
+            field_name: Name of the field being validated.
+            line_number: Line number used in error messages.
+
+        Returns:
+            The validated positive integer.
+
+        Raises:
+            ValueError: If the value is not an integer or is
+                less than or equal to zero.
         """
         try:
             n = int(value)

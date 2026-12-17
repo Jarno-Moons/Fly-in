@@ -6,10 +6,27 @@ from src.drone import Drone
 
 
 class Visualizer:
+    """
+    Provide an interactive graphical visualization of the simulation.
+
+    Display zones, connections, drone positions and capacity
+        information using Pygame. Support playback controls,
+            manual turn progression, zooming and camera movement.
+    """
+
     def __init__(
         self,
         simulation: Simulation,
     ) -> None:
+        """
+        Initialize the graphical interface and playback settings.
+
+        Configure the display, map scaling, camera, font and
+            simulation playback controls.
+
+        Args:
+            simulation: Simulation instance to visualize.
+        """
         pygame.init()
         display_info = pygame.display.Info()
         self.simulation = simulation
@@ -36,6 +53,16 @@ class Visualizer:
         pygame.display.set_caption("Fly-in")
 
     def run(self) -> None:
+        """
+        Run the graphical interface and handle user interactions.
+
+        Process keyboard and mouse events, update the simulation
+            and render the interface at a maximum of 60 frames per
+                second.
+
+        Release Pygame resources when the interface closes or
+            an exception occurs.
+        """
         try:
             while self.running:
                 for event in pygame.event.get():
@@ -126,6 +153,13 @@ class Visualizer:
             pygame.quit()
 
     def calculate_bounds(self) -> tuple[int, int, int, int]:
+        """
+        Calculate the coordinate boundaries of the graph.
+
+        Returns:
+            Tuple containing the minimum and maximum X coordinates
+                followed by the minimum and maximum Y coordinates.
+        """
         x_coordinates: list[int] = []
         y_coordinates: list[int] = []
         zones = self.graph.zones.values()
@@ -139,6 +173,15 @@ class Visualizer:
         return (min_x, max_x, min_y, max_y)
 
     def calculate_scale(self) -> float:
+        """
+        Calculate the base scale required to fit the map.
+
+        Consider the map dimensions, window dimensions and padding
+            while preserving the map's aspect ratio.
+
+        Returns:
+            Scaling factor for converting map coordinates to pixels.
+        """
         min_x, max_x, min_y, max_y = self.calculate_bounds()
         map_width = max(max_x - min_x, 1)
         map_height = max(max_y - min_y, 1)
@@ -152,6 +195,18 @@ class Visualizer:
         self,
         coordinates: tuple[int, int],
     ) -> tuple[int, int]:
+        """
+        Convert map coordinates into screen coordinates.
+
+        Apply map centering, scaling, zoom and camera offsets.
+        Invert the Y-axis to match the screen coordinate system.
+
+        Args:
+            coordinates: Original X and Y map coordinates.
+
+        Returns:
+            Tuple containing the converted screen coordinates.
+        """
         effective_scale = self.scale * self.zoom
         x, y = coordinates
         min_x, max_x, min_y, max_y = self.bounds
@@ -166,6 +221,14 @@ class Visualizer:
         return int(screen_x), int(screen_y)
 
     def draw_zones(self) -> None:
+        """
+        Draw all graph zones on the screen.
+
+        Use each zone's configured or default color and adjust
+            its radius according to the current zoom level.
+
+        Display zone names and occupancy when labels are enabled.
+        """
         radius = int(20 * self.zoom)
         radius = min(radius, 50)
         radius = max(radius, 12)
@@ -183,6 +246,15 @@ class Visualizer:
             self.draw_text(capacity_text, (x, capacity_y))
 
     def draw_connections(self) -> None:
+        """
+        Draw all unique connections between zones.
+
+        Track already drawn connections to avoid rendering
+            bidirectional connections twice.
+
+        Display current connection occupancy and maximum capacity
+            when labels are enabled.
+        """
         color = (100, 116, 139)
         drawn_connections: set[Connection] = set()
         for zone in self.graph.zones.values():
@@ -206,6 +278,18 @@ class Visualizer:
                     )
 
     def get_zone_color(self, zone: Zone) -> pygame.Color:
+        """
+        Retrieve the display color of a zone.
+
+        Fall back to the default zone color when no custom color
+            is specified or the configured color is invalid.
+
+        Args:
+            zone: Zone whose display color is requested.
+
+        Returns:
+            Pygame color used to render the zone.
+        """
         if zone.zone_color is None:
             return self.get_default_zone_color(zone)
         try:
@@ -214,6 +298,17 @@ class Visualizer:
             return self.get_default_zone_color(zone)
 
     def get_default_zone_color(self, zone: Zone) -> pygame.Color:
+        """
+        Determine the default display color of a zone.
+
+        Select a color based on the zone's hub role or movement type.
+
+        Args:
+            zone: Zone whose default color is requested.
+
+        Returns:
+            Pygame color associated with the zone.
+        """
         if zone.hub_type == "start_hub":
             return pygame.Color("green")
         if zone.hub_type == "end_hub":
@@ -232,6 +327,14 @@ class Visualizer:
         position: tuple[int, int],
         background: bool = False,
     ) -> None:
+        """
+        Render text at the specified screen position.
+
+        Args:
+            text: String to display.
+            position: Screen coordinates of the text's top center.
+            background: Whether to draw a background behind the text.
+        """
         text_surface = self.font.render(text, True, (226, 232, 240))
         text_rect = text_surface.get_rect(midtop=position)
         if background:
@@ -242,6 +345,18 @@ class Visualizer:
         self.screen.blit(text_surface, text_rect)
 
     def get_capacity_text(self, zone: Zone) -> str:
+        """
+        Format the current occupancy and capacity of a zone.
+
+        Represent blocked zones with zero capacity and start
+            and end hubs with unlimited capacity.
+
+        Args:
+            zone: Zone whose occupancy information is requested.
+
+        Returns:
+            Formatted occupancy and capacity string.
+        """
         if zone.zone_type == "blocked":
             return "0 / 0"
         if zone.hub_type in ("start_hub", "end_hub"):
@@ -252,6 +367,19 @@ class Visualizer:
         self,
         drone: Drone,
     ) -> tuple[int, int] | None:
+        """
+        Calculate the screen position of a drone.
+
+        Place travelling drones at the midpoint of their current
+            connection and other drones at their current zone.
+
+        Args:
+            drone: Drone whose screen position is requested.
+
+        Returns:
+            Screen coordinates of the drone, or None if no
+                position is available.
+        """
         current_zone = drone.get_current_zone()
         connection = drone.current_connection
         if connection is not None:
@@ -267,6 +395,12 @@ class Visualizer:
         return self.map_to_screen(current_zone.zone_location)
 
     def draw_drones(self) -> None:
+        """
+        Draw active drones and their identifiers.
+
+        Skip drones that have reached their destination or
+            do not have a valid screen position.
+        """
         for drone in self.simulation.drones:
             if drone.has_arrived():
                 continue
@@ -279,6 +413,12 @@ class Visualizer:
             self.draw_text(drone_id, (x, (y - 40)))
 
     def draw_controls(self) -> None:
+        """
+        Draw the control panel at the bottom of the window.
+
+        Display available keyboard shortcuts and mouse controls
+            for interacting with the visualization.
+        """
         color = (28, 37, 50)
         panel_height = 165
         panel_y = self.height - panel_height
@@ -302,6 +442,15 @@ class Visualizer:
         self,
         position: tuple[int, int],
     ) -> None:
+        """
+        Draw a scalable drone icon at a screen position.
+
+        Render the drone's body, arms, propellers, cockpit and
+            indicator light using Pygame drawing primitives.
+
+        Args:
+            position: Screen coordinates of the drone's center.
+        """
         x, y = position
         icon_scale = max(0.6, min(self.zoom, 2.5))
         arm_length = int(12 * icon_scale)
@@ -375,6 +524,17 @@ class Visualizer:
         )
 
     def update_simulation(self) -> None:
+        """
+        Advance the simulation according to the playback interval.
+
+        Skip updates when playback is paused or all drones have
+            arrived. Process the next turn when sufficient time has
+                elapsed since the previous update.
+
+        Raises:
+            RuntimeError: If the simulation detects a deadlock
+                or an inconsistent movement state.
+        """
         if self.paused:
             return
         if self.simulation.all_drones_arrived():
@@ -386,6 +546,12 @@ class Visualizer:
             self.last_turn_time = current_time
 
     def draw_information_panel(self) -> None:
+        """
+        Draw the simulation information panel.
+
+        Display the current turn, number of delivered drones,
+            configured playback speed and simulation status.
+        """
         color = (28, 37, 50)
         panel_height = 60
         rect = pygame.Rect(0, 0, self.width, panel_height)

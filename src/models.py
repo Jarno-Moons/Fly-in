@@ -1,4 +1,8 @@
 class Zone:
+    """
+    Represent a zone in the drone navigation path.
+    """
+
     def __init__(
         self,
         zone_name: str,
@@ -8,6 +12,18 @@ class Zone:
         drone_max_occupancy: int = 1,
         hub_type: str = "hub",
     ) -> None:
+        """
+        Initialize a zone with its properties and simulation state.
+
+        Args:
+            zone_name: Unique name of the zone.
+            zone_location: Integer coordinates of the zone.
+            zone_type: Movement type of the zone.
+            zone_color: Optional color used for visualization.
+            drone_max_occupancy: Maximum number of drones allowed
+                in the zone, except for start and end hubs.
+            hub_type: Role of the zone as a regular, start or end hub.
+        """
         self.zone_name = zone_name
         self.zone_location = zone_location
         self.zone_type = zone_type
@@ -20,14 +36,20 @@ class Zone:
 
     def has_capacity(self) -> bool:
         """
-        Checks if the zone is not blocked and has capacity for more drones.
+        Checks whether the zone can accept another drone.
 
-        Returns: True if the zone has capacity, False otherwise.
+        Blocked zones are inaccessible. Start and end hubs have
+        unlimited capacity. Other zones account for both current
+        occupancy and reserved capacity.
+
+        Returns: True if the zone can accept another drone, otherwise False.
         """
         if self.zone_type == "blocked":
             return False
+
         if self.hub_type in ("start_hub", "end_hub"):
             return True
+
         return (
             self.current_drone_occupancy + self.reserved_capacity
             < self.drone_max_occupancy
@@ -35,9 +57,20 @@ class Zone:
 
 
 class Connection:
+    """Represent a bidirectional connection between two zones."""
+
     def __init__(
         self, zone_a: Zone, zone_b: Zone, max_link_capacity: int = 1
     ) -> None:
+        """
+        Initialize a connection between two zones.
+
+        Args:
+            zone_a: First endpoint of the connection.
+            zone_b: Second endpoint of the connection.
+            max_link_capacity: Maximum number of drones allowed
+            to use the connection simultaneously.
+        """
         self.zone_a = zone_a
         self.zone_b = zone_b
         self.max_link_capacity = max_link_capacity
@@ -45,18 +78,17 @@ class Connection:
 
     def get_destination(self, current_zone: Zone) -> Zone:
         """
-        Returns the destination zone given the current zone.
+        Return the opposite endpoint of the connection.
 
         Args:
-            current_zone (Zone): The current zone,
-            from which the drone is moving.
+            current_zone: Zone from which the drone is moving.
 
-        Returns: the destination zone given the current zone.
+        Returns:
+            The zone at the opposite endpoint.
 
         Raises:
-            ValueError:
-                If the current zone is not part of this connection,
-              raises a ValueError.
+            ValueError: If the current zone is not an endpoint
+            of this connection.
         """
         if current_zone is self.zone_a:
             return self.zone_b
@@ -67,18 +99,24 @@ class Connection:
 
     def has_capacity(self) -> bool:
         """
-        Checks if the connection has capacity for more drones.
+        Check whether the connection can accept another drone.
 
-        Returns: True if the connection has capacity, False otherwise.
+        Returns:
+            True if the connection has available capacity,
+            otherwise False.
         """
         return self.current_drones < self.max_link_capacity
 
     def enter(self) -> bool:
         """
-        Increments the current drone count on the connection.
+        Occupy one available space on the connection.
 
-        Returns: True if the drone successfully entered the connection,
-        False otherwise.
+        Increase the current drone count only if the connection
+            has available capacity.
+
+        Returns:
+            True if the connection was successfully occupied,
+                otherwise False.
         """
         if self.has_capacity():
             self.current_drones += 1
@@ -88,10 +126,12 @@ class Connection:
 
     def exit(self) -> None:
         """
-        Decrements the current drone count on the connection.
+        Release one occupied space on the connection.
+
+        Decrease the current drone count by one.
 
         Raises:
-            ValueError: If there are no drones to exit the connection,
+            ValueError: If no drones are occupying the connection.
         """
         if self.current_drones > 0:
             self.current_drones -= 1
