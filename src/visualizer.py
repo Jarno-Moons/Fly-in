@@ -269,7 +269,10 @@ class Visualizer:
                 end_x, end_y = end_pos
                 middle_x = (start_x + end_x) // 2
                 middle_y = (start_y + end_y) // 2
-                capacity_text = f"{connection.current_drones} / {connection.max_link_capacity}"
+                capacity_text = (
+                    f"{connection.current_drones} / "
+                    f"{connection.max_link_capacity}"
+                )
                 if self.show_labels:
                     self.draw_text(
                         capacity_text,
