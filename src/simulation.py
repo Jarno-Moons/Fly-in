@@ -158,7 +158,8 @@ class Simulation:
             if not self.has_unpromised_connection_capacity(connection):
                 if is_promised:
                     raise RuntimeError(
-                        "ERROR: Promised departure blocked by connection capacity."
+                        "ERROR: Promised departure blocked "
+                        "by connection capacity."
                     )
                 continue
             if next_zone.zone_type == "restricted":
@@ -176,7 +177,8 @@ class Simulation:
                 connection.enter()
                 drone.start_transit(connection)
                 movements.append(
-                    f"D{drone.drone_id}-{current_zone.zone_name}-{next_zone.zone_name}"
+                    f"D{drone.drone_id}-{current_zone.zone_name}"
+                    f"-{next_zone.zone_name}"
                 )
                 movement_occurred = True
                 continue
